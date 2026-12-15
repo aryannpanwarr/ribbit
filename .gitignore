@@ -1,0 +1,6 @@
+engine/ribbit-cli
+engine/ribbit-g2p
+models/*.bin
+models/*.tsv
+*.wav
+__pycache__/
