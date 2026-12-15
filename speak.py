@@ -35,7 +35,12 @@ def main():
 
     table = dict(l.rstrip("\n").split("\t", 1) for l in open(os.path.join(os.path.dirname(a.g2p), "oov_table.tsv"), encoding="utf-8") if "\t" in l)
 
-    def guess(tk):  # misaki calls this for words it does not know: the training-time table first, then the guesser
+    sys.path.insert(0, HERE)
+    from japanese_names import romaji
+
+    def guess(tk):  # misaki calls this for words it does not know: Japanese names, the training-time table, then the guesser
+        if romaji(tk.text):
+            return romaji(tk.text), 1
         if tk.text in table:
             return table[tk.text], 1
         out = subprocess.run([os.path.join(a.bin, "ribbit-g2p"), a.g2p, tk.text], capture_output=True, text=True).stdout

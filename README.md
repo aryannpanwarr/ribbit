@@ -36,13 +36,15 @@ identical output). Its full-precision path matches the PyTorch model to 53–64 
 
 **Pronunciation.** Words are turned into sounds with misaki's dictionaries. Words not in them go
 to Ribbit's own 2.7 MB guesser instead of espeak. The guesser is good at English and bad at
-other languages: it reads the Japanese name "Kaede" as "keed". That is a pronunciation fault,
-not a voice fault, so more voice training will not fix it.
+other languages: it read the Japanese name "Kaede" as "keed". That is a pronunciation fault,
+not a voice fault, so a rule now reads romanized Japanese names first (`japanese_names.py`;
+"Kaede" becomes kah-AY-day). It fires only on names that look clearly Japanese, so English
+names like Amanda or Marie are left to the guesser.
 
 **Results.** On 30 held-out sentences, an automatic naturalness score (UTMOS) puts Ribbit at
 4.39 (male) and 4.47–4.48 (female), against the teacher's 4.46 and 4.51. A speech recognizer
-gets about 1 word in 100 wrong, as with the teacher. On a OnePlus 11R it speaks 18–38× faster
-than real time in about 40 MB of memory. In a blind test (one listener, five sentences per
+gets about 1 word in 100 wrong, as with the teacher. On a OnePlus 11R it speaks 24–52× faster
+than real time in about 40 MB of memory, about 3× Kokoro-7M on one core. In a blind test (one listener, five sentences per
 voice), Ribbit's male voice was preferred over Qwen's 3 times out of 5, and Qwen's female over
 Ribbit's 3 times out of 5. That is a sanity check, not proof that Ribbit equals Qwen.
 
@@ -104,32 +106,34 @@ speech recognizer (lower is better).
 
 Ribbit's ranges cover its calmest and most expressive settings; the app uses a setting between them.
 
-**Speed and memory**: OnePlus 11R, same 10 sentences, pinned to the same CPU cores, mean of 3
-runs after a warm-up. Speed = seconds of speech made per second of work.
+**Speed and memory**: OnePlus 11R (Snapdragon 8+ Gen 1), on battery, cooled to 30 °C first,
+same 10 sentences, pinned to the same CPU cores, mean of 3 runs after a warm-up, all models in
+one session (15 Dec 2026). Speed = seconds of speech made per second of work.
 
 | | 1 core | 4 cores | Peak memory | Model file |
 |---|---|---|---|---|
-| **Ribbit** (male / female) | **17.7× / 18.3×** | **35.7× / 37.8×** | **38 / 41 MB** | 9.4 MB |
-| Kokoro-7M, int8 | 7.5× | 22.7× | 160 MB | 8.7 MB |
-| Kokoro-82M, int8 | 0.8× | 1.1× | 586 MB | 114 MB + 28 MB voices |
+| **Ribbit** (male / female) | **23.7× / 24.5×** | **47.6× / 52.0×** | **38 / 41 MB** | 9.4 MB |
+| Kokoro-7M, int8 | 7.8× | 23.4× | 159 MB | 8.7 MB |
+| Kokoro-82M, int8 | 0.8× | 1.2× | 586 MB | 114 MB + 28 MB voices |
+| Kokoro-82M, full precision | 0.6× | 1.2× | 629 MB | 326 MB + 28 MB voices |
 
 Notes, so nobody is misled:
-- Ribbit was measured on 14 Dec 2026, Kokoro on 12 Dec 2026, with the same phone, sentences and
-  cores. The Ribbit run had the phone connected by USB, with short pauses between tests; the Kokoro
-  run was on battery with 60 s cool-downs. A single side-by-side run will replace these numbers.
+- Kokoro-7M on 4 cores was unsteady: across four runs it measured about 23× twice and about 12×
+  twice, on every sentence. The table shows its better result. Ribbit measured 47–49× each time.
 - Times start from sound ids, so turning text into sounds is not included for any model.
 - Kokoro ran in ONNX Runtime. Ribbit ran in its own engine.
 - Everything a voice needs on the phone (model, runtime, pronunciation data) is 17.3 MB for
   Ribbit and 41 MB for Kokoro-7M, as shipped in Audio Read 1.1.0 and 1.0.1.
-- One phone (Snapdragon 8+ Gen 1). Slower phones are not measured yet.
+- One phone only. Slower phones are not measured yet.
 - The blind test above was one listener and five sentences per voice. It is a sanity check,
   not evidence that Ribbit equals Qwen.
+- Raw logs: `docs/phone_bench.txt`.
 
 ## Known limits
 
 - English only, two voices.
-- Words that are not in the dictionary are guessed, and names from other languages are often
-  guessed wrong (Japanese names are read as if they were English).
+- Words that are not in the dictionary are guessed. A rule reads most romanized Japanese names
+  properly; other non-English names are often guessed wrong.
 - The female voice is slightly rough and pauses a little less than the teacher.
 - The training code is not published yet. The training data (125 hours, both voices) will be
   published separately.
