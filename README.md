@@ -11,86 +11,43 @@ Licence: Apache-2.0
 
 ---
 
-## A review of *The Frog Who Read Aloud*
+## How it was made
 
-*Being an account of the long essay in which the author explains how Ribbit was made.*
+**The idea.** Take a large, excellent voice and copy it into a tiny one. Qwen3-TTS (1.7 billion
+parameters, needs a graphics card) read 99,500 sentences aloud in two voices: 125 hours of
+speech. Ribbit (8.9 million parameters, about 190 times fewer) was trained to imitate all of it.
+The voices belong to no one: they were designed from short text descriptions, not cloned from
+people. The sentences came from Tatoeba (everyday speech), Project Gutenberg (books) and a set
+written to be full of numbers.
 
-Of the essays our century has produced on the art of making machines speak, few are so brief in
-their subject and so long in their telling as *The Frog Who Read Aloud*. Its subject fits in a
-sentence: a voice of nine megabytes that reads books on a phone. Its telling does not. I will try
-to summarize it, conscious that every summary is a betrayal, and that this one will be shorter
-than the essay and therefore, by the essay's own argument, better.
+**The model.** Four parts, run in order:
+- **Encoder** (1.8 M): reads the sentence as speech sounds.
+- **Planner** (0.7 M): sets how long, how high and how loud each sound is. It samples rather
+  than always taking the average, which is where the expression comes from.
+- **Decoder** (1.9 M): draws the sound as a mel spectrogram in a few flow-matching steps.
+- **Vocoder** (4.4 M, half the model): turns the spectrogram into audio. It first reads the
+  pitch, builds a pulse train at that pitch, then shapes it. An earlier vocoder without this
+  pulled the low male voice onto 93.75 Hz, the model's own frame rate; this design fixed it
+  (steady notes now stay within 0.2 semitones, down to 75 Hz).
 
-The essay opens, as it must, with Pierre Menard. Menard did not want to write *another* Quixote;
-he wanted to write *the* Quixote, word for word, by his own means. The author confesses an
-ambition no less absurd. Qwen3-TTS, a model of 1.7 billion parameters, speaks English
-beautifully, on a graphics card. The author wanted that same voice, sound for
-sound, from a model of 8.9 million parameters, about one hundred and ninety times fewer,
-running on the processor of an ordinary phone. Menard had his memory of Cervantes; the author
-had something more servile and more honest: Qwen was made to read aloud, for days, about 99,500
-sentences in two voices, 125 hours of speech, and a much smaller model was taught to imitate
-every hour of it. The essay calls this distillation. A less charitable reader would call it
-copying, and the essay, to its credit, does not object.
+**The engine.** No ONNX Runtime, no general ML library: one C++ file under 800 lines, 8-bit
+weights, ARM kernels picked at startup to suit the phone's processor (i8mm, sdot or plain NEON;
+identical output). Its full-precision path matches the PyTorch model to 53–64 dB.
 
-The two voices, the essay is careful to note, belong to no one. They were not cloned from
-living people; they were *designed*, described to Qwen in a few lines of prose (one of them as a dry
-British documentary narrator) and brought into being from the description, as Tlön was brought
-into being by its encyclopedia. The sentences they read were taken from three places: the
-Tatoeba collection of everyday sentences, the public-domain books of Project Gutenberg, and a
-set of sentences full of numbers, written for the purpose, because a voice that reads books must
-one day say "1847" without hesitation.
+**Pronunciation.** Words are turned into sounds with misaki's dictionaries. Words not in them go
+to Ribbit's own 2.7 MB guesser instead of espeak. The guesser is good at English and bad at
+other languages: it reads the Japanese name "Kaede" as "keed". That is a pronunciation fault,
+not a voice fault, so more voice training will not fix it.
 
-The middle of the essay is a treatise in four parts, like the ones the Schoolmen wrote on the
-soul. An **encoder** (1.8 million parameters) reads the sounds of the sentence. A **planner**
-(0.7 million) decides how long, how high and how loud each sound should be. It does not simply
-choose the average; it samples, as a human reader varies. A **decoder**
-(1.9 million) draws a picture of the sound, a mel spectrogram, in a few steps of flow matching.
-A **vocoder** (4.4 million, half the weight of the whole) turns the picture into a waveform.
+**Results.** On 30 held-out sentences, an automatic naturalness score (UTMOS) puts Ribbit at
+4.39 (male) and 4.47–4.48 (female), against the teacher's 4.46 and 4.51. A speech recognizer
+gets about 1 word in 100 wrong, as with the teacher. On a OnePlus 11R it speaks 18–38× faster
+than real time in about 40 MB of memory. In a blind test (one listener, five sentences per
+voice), Ribbit's male voice was preferred over Qwen's 3 times out of 5, and Qwen's female over
+Ribbit's 3 times out of 5. That is a sanity check, not proof that Ribbit equals Qwen.
 
-It is the vocoder that gives the essay its one dramatic chapter. For a while, the author tells us,
-the low male voice hummed. Its pitch had collapsed onto 93.75 Hz, which is not a
-note any narrator sings but the rate at which the model draws its pictures: the voice had begun
-to speak at the speed of its own frames, the way a man who stares long enough at a mirror
-begins to resemble it. The cure was to rebuild the vocoder around pitch itself. The new one,
-which the essay calls PitchVoc, first reads the pitch from the picture, then builds the sound
-from a train of pulses at that pitch, and only then shapes it. After that, the essay reports,
-steady notes stayed within a fifth of a semitone of where they should be, down to 75 Hz.
-
-The chapter on the engine is the one engineers will read and the others will skip. The model
-does not run inside a general machine-learning runtime. It runs in a single C++ file of under
-eight hundred lines, with 8-bit weights and hand-written ARM kernels, chosen when the program
-starts according to what the phone's processor can do. The author checked its
-full-precision version against the original PyTorch model: the difference between them sits
-53–64 dB below the sound itself. The cartographers of
-Borges's empire drew a map the size of the territory; this map is a hundred and ninety times
-smaller than its territory, and its smallness is the point.
-
-There is a chapter on pronunciation, and it is the most candid. Before a voice can speak a word
-it must know how the word sounds, and for this Ribbit uses the dictionaries of misaki and, for
-words no dictionary contains, a small guesser of its own (2.7 MB) in place of the usual espeak.
-The guesser is good with English and bad with everything else. The essay admits, with a
-frankness I found moving, that it reads the Japanese name *Kaede* as "keed". More training of
-the voice will not fix this; the fault is in the guess, not in the voice.
-
-The evidence comes at the end, in tables, and I reproduce them below. The essay is scrupulous
-about what they show and what they do not. An automatic judge of naturalness (UTMOS) scores
-Ribbit's male voice at 4.39 against the teacher's 4.46, and the female at 4.47–4.48 against
-4.51. A speech recognizer mishears about one word in a hundred, as it does with the teacher. On
-the author's own phone Ribbit speaks between 18 and 38 times faster than real time, using about
-40 MB of memory. There was also a blind test: the author, listening to five sentences per
-voice without knowing which was which, preferred Ribbit's male voice to Qwen's three times out
-of five, and Qwen's female voice to Ribbit's three times out of five. The essay, more careful
-than this reviewer, insists that a tribunal of one listener and ten sentences proves nothing,
-and asks not to be quoted as saying that Ribbit equals Qwen. I do not quote it so.
-
-The essay ends, as such essays must, with a promise of a second version. The female voice, the
-author writes, is still a little rough, and pauses a little too briefly between thoughts. A
-second version is to be trained. In the meantime, the first is in the app and in this
-repository, and it reads.
-
-I should add that *The Frog Who Read Aloud* has not been written. Like the novels of Herbert
-Quain, it exists only in the review. Everything above about the essay is invented; everything
-above about Ribbit was measured. The files are below.
+**Next.** The female voice is slightly rough and pauses a little too briefly. Version 2 is
+aimed at that.
 
 ---
 
