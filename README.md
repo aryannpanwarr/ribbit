@@ -4,7 +4,7 @@
 its own small C++ engine, no ONNX Runtime or espeak. It is the voice inside the Android app
 [Audio Read](https://github.com/aryannpanwarr/audio-read).
 
-Model weights and audio samples: **[Hugging Face](https://huggingface.co/HF_USER/ribbit)** ·
+Model weights and audio samples: **[Hugging Face](https://huggingface.co/aryanpanwar/ribbit)** ·
 Licence: Apache-2.0
 
 ![Ribbit vs Kokoro on a OnePlus 11R](docs/bench.png)
